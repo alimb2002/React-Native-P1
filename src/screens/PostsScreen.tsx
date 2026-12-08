@@ -8,6 +8,7 @@ import {
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPosts, type Post } from "@/api/posts";
+import { useRouter, useFocusEffect } from "expo-router";
 
 export default function PostsScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -21,6 +22,17 @@ export default function PostsScreen() {
 
   const controllerRef = useRef<AbortController | null>(null);
   const isLoadingMoreRef = useRef(false);
+  const router = useRouter();
+
+  useFocusEffect(
+    useCallback(() => {
+      console.log("Posts screen focused");
+
+      return () => {
+        console.log("Posts screen lost focus");
+      };
+    }, []),
+  );
 
   // Initial loading, retry and refresh
   const fetchPosts = useCallback(
@@ -79,13 +91,15 @@ export default function PostsScreen() {
   );
 
   // Initial request and cleanup
-  useEffect(() => {
-    fetchPosts();
+  useFocusEffect(
+    useCallback(() => {
+      fetchPosts();
 
-    return () => {
-      controllerRef.current?.abort();
-    };
-  }, [fetchPosts]);
+      return () => {
+        controllerRef.current?.abort();
+      };
+    }, [fetchPosts]),
+  );
 
   // Pull-to-refresh
   const handleRefresh = () => {
@@ -161,9 +175,12 @@ export default function PostsScreen() {
         data={posts}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
-          <View>
+          <Pressable
+            onPress={() => router.push(`/posts/${item.id}`)}
+            style={{ padding: 16 }}
+          >
             <Text>{item.title}</Text>
-          </View>
+          </Pressable>
         )}
         ListEmptyComponent={<Text>No posts found.</Text>}
         refreshing={isRefreshing}
